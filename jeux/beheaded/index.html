@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="BEHEADED — La Crypte des Braises : jeu de plateforme-action Dark Fantasy, Pixel Art 100% procédural, hommage non-officiel à Dead Cells.">
+<title>BEHEADED — La Crypte des Braises</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="stage">
+  <div id="game-wrap">
+    <!-- Résolution interne 480x270, étirée en CSS (image-rendering: pixelated) -->
+    <canvas id="gameCanvas" width="480" height="270"></canvas>
+
+    <!-- ============ HUD / OVERLAY (mis à jour par script.js) ============ -->
+    <div id="hud">
+      <div id="hud-left">
+        <div id="hp-panel" class="panel">
+          <span class="label">VIE</span>
+          <div id="hp-bar">
+            <div id="hp-ghost"></div>
+            <div id="hp-fill"></div>
+          </div>
+          <span id="hp-text">100/100</span>
+        </div>
+
+        <div id="flask-row" class="panel">
+          <!-- slots de gourdes (icônes pixel générées en JS) -->
+        </div>
+
+      </div>
+
+      <!-- Lot 8 : dock bas-gauche — 4 carrés de sorts (agrandis) + indication dash compacte -->
+      <div id="equip-dock">
+        <div id="equip-row" class="panel">
+          <div class="eq-slot" id="eq-main"><canvas width="16" height="16"></canvas><span class="eq-key">CLIC G</span><div class="eq-cd"></div></div>
+          <div class="eq-slot" id="eq-off"><canvas width="16" height="16"></canvas><span class="eq-key">CLIC D</span><div class="eq-cd"></div></div>
+          <div class="eq-slot" id="eq-skill1"><canvas width="16" height="16"></canvas><span class="eq-key">A</span><div class="eq-cd"></div></div>
+          <div class="eq-slot" id="eq-skill2"><canvas width="16" height="16"></canvas><span class="eq-key">E</span><div class="eq-cd"></div></div>
+        </div>
+        <div id="dash-chip" class="panel" title="DASH">
+          <span class="eq-key">MAJ</span>
+          <div id="chip-cd"></div>
+        </div>
+      </div>
+
+      <div id="hud-right">
+        <div id="score-panel" class="panel" style="display:none">
+          <span class="label">SCORE</span>
+          <span id="score-num">0</span>
+        </div>
+        <div id="cells-panel" class="panel">
+          <span id="cells-icon"></span>
+          <span id="cells-count">0</span>
+        </div>
+        <div id="oath-panel" class="panel" style="display:none">
+          <span class="label">SERMENTS</span>
+          <span id="oath-list"></span>
+        </div>
+        <div id="stage-panel" class="panel">ETAGE <span id="stage-num">I</span></div>
+      </div>
+    </div>
+
+    <!-- ============ MENUS DOM (titre, options, aide, pause, butin, collecteur) ============ -->
+    <div id="menu-root">
+
+      <!-- ---------- ÉCRAN TITRE ---------- -->
+      <section class="mscreen" data-screen="title" id="screen-title">
+        <div class="title-stack">
+          <h1 class="logo">BEHEADED</h1>
+          <div class="logo-rule"></div>
+          <p class="tagline">LA CRYPTE DES BRAISES</p>
+        </div>
+
+        <nav class="main-menu">
+          <button class="mbtn" data-action="play" data-focus>JOUER</button>
+          <button class="mbtn" data-action="shop" data-focus>BOUTIQUE</button>
+          <button class="mbtn" data-action="ach" data-focus>SUCC&Egrave;S</button>
+          <button class="mbtn" data-action="options" data-focus>OPTIONS</button>
+          <button class="mbtn" data-action="help" data-focus>COMMANDES</button>
+        </nav>
+
+        <footer class="title-foot">
+          <span id="title-stats"></span>
+          <span class="dim">SAUVEGARDE LOCALE &middot; HOMMAGE PIXEL ART &Agrave; DEAD CELLS</span>
+        </footer>
+      </section>
+
+      <!-- ---------- OPTIONS ---------- -->
+      <section class="mscreen scrim" data-screen="options" id="screen-options">
+        <h2 class="scr-title">OPTIONS</h2>
+
+        <div class="opt-scroll">
+          <div class="opt-group">
+            <h3>VOLUMES</h3>
+            <label class="opt-row"><span class="opt-name">GENERAL</span>
+              <input type="range" id="vol-master" min="0" max="100" value="80">
+              <span class="opt-val" id="volval-master">80%</span></label>
+            <label class="opt-row"><span class="opt-name">MUSIQUE</span>
+              <input type="range" id="vol-music" min="0" max="100" value="65">
+              <span class="opt-val" id="volval-music">65%</span></label>
+            <label class="opt-row"><span class="opt-name">EFFETS</span>
+              <input type="range" id="vol-sfx" min="0" max="100" value="85">
+              <span class="opt-val" id="volval-sfx">85%</span></label>
+            <div class="opt-row">
+              <button class="sbtn" data-action="mute-toggle" data-focus id="mute-btn">SON : ACTIVE</button>
+            </div>
+          </div>
+
+          <div class="opt-group">
+            <h3>COMMANDES (CLIQUEZ POUR R&Eacute;ASSIGNER)</h3>
+            <div id="bind-rows"></div>
+            <div class="opt-row">
+              <button class="sbtn" data-action="binds-reset" data-focus>TOUCHES PAR D&Eacute;FAUT</button>
+            </div>
+            <p class="opt-note">SOURIS ACCEPT&Eacute;E : CLIC GAUCHE/DROIT, MOLETTE ET BOUTONS LAT&Eacute;RAUX &middot; LE DASH FAIT PARTIE DU GAMEPLAY, CE N'EST PAS UN SORT</p>
+          </div>
+
+          <div class="opt-group">
+            <h3>PROGRESSION</h3>
+            <div id="prog-stats" class="prog-stats"></div>
+            <div class="opt-row">
+              <button class="sbtn danger" data-action="reset-ask" data-focus id="reset-btn">R&Eacute;INITIALISER LA PROGRESSION</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="mbtn back" data-action="back" data-focus>RETOUR</button>
+      </section>
+
+      <!-- ---------- AIDE / COMMANDES ---------- -->
+      <section class="mscreen scrim" data-screen="help" id="screen-help">
+        <h2 class="scr-title">COMMANDES</h2>
+        <div class="opt-scroll">
+          <div class="opt-group">
+            <h3>TOUCHES</h3>
+            <div id="help-rows"></div>
+          </div>
+          <div class="opt-group">
+            <h3>CONSEILS DE LA CRYPTE</h3>
+            <ul class="tips">
+              <li>JOUER ouvre le Sanctuaire : liez 2 attaques (épée, arc, bouclier) au clic gauche et au clic droit sur les piédestaux.</li>
+              <li>Attaques directionnelles : maintenez Z (haut) ou S (bas) en attaquant — coup montant qui envoie l'ennemi en l'air, ou frappe descendante (pogo aérien qui rend le double saut&nbsp;!).</li>
+              <li>Le mur fissuré du Sanctuaire se brise à la mêlée OU d'une flèche d'arc bien placée.</li>
+              <li>Les sorts actifs (touches A et E) se choisissent au Sanctuaire, parmi ceux achetés à la boutique. L'onde de choc part aussi vers le haut/bas avec la direction tenue.</li>
+              <li>Aucun sort n'est offert : trouvez les plans dans la crypte, puis achetez-les et améliorez-les avec vos cellules (banque de l'accueil).</li>
+              <li>Le butin des étages est rare : armes améliorées perchées en hauteur, plans de sorts parfois enfouis derrière les fissures. Certains ennemis ne lâchent d'ailleurs aucune cellule : chaque orbe compte.</li>
+              <li>Une arme trouvée ne s'équipe plus automatiquement : appuyez sur F à côté du piédestal pour la prendre, ou passez votre chemin.</li>
+              <li>Des fissures zébrent certains murs : frappez-les plusieurs fois à la mêlée pour ouvrir des salles secrètes (arme, plan ou gourde à la clé).</li>
+              <li>La boutique vend des niveaux II et III pour chaque sort (étoiles sur les cartes) : stockez vos cellules pour les améliorer.</li>
+              <li>Salle des Serments, à droite du portail du Sanctuaire : prêtez un serment (malus volontaire) contre un bonus de cellules.</li>
+              <li>La crypte change à chaque descente : couloirs, étages à trappes, puits de piques, chapelles à galeries. Un géolier garde le portail un étage sur trois.</li>
+              <li>Nouveaux ennemis au fil de la descente : goules véloces (étage 2), feux follets volants (étage 4), chevaliers de cendres blindés (étage 5).</li>
+              <li>Le bouclier : un clic frappe un coup de bouclier, maintenir le clic lève la garde frontale.</li>
+              <li>Le saut est modulable : rel&acirc;chez t&ocirc;t pour un petit bond, maintenez pour monter haut.</li>
+              <li>Double saut + dash : de longues distances a&eacute;riennes avant de retomber. Le dash est un pur d&eacute;placement, pas un sort.</li>
+              <li>Tuez tout : le portail s'ouvre, puis appuyez sur F devant lui pour descendre. Chaque porte d'étage ouverte fonctionne de la même façon. Les cellules récoltées rejoignent votre banque à la fin de la run.</li>
+              <li>Un collectionneur ambulant descend la crypte avec vous, tous les 3 ou 4 étages : gourde, arme de mêlée puissante, arc puissant — payés avec les cellules de la run en cours. F pour lui parler.</li>
+              <li>La crypte se parcourt par actes de 20 étages : la Crypte des Braises, puis les Catacombes Gelées (ténèbres épaisses), puis l'Ossuaire d'Ébène (vents d'os). Un Gardien veille à la fin de chaque acte.</li>
+              <li>À partir de l'étage 5, des élites marquées d'un éclat rouge rôdent : deux fois plus coriaces, mais bien plus rentables. Méfiez-vous aussi des fausses salles : certaines silhouettes dans les murs ne cachent... rien du tout.</li>
+            </ul>
+          </div>
+        </div>
+        <button class="mbtn back" data-action="back" data-focus>RETOUR</button>
+      </section>
+
+      <!-- ---------- SUCC&Egrave;S ---------- -->
+      <section class="mscreen scrim" data-screen="ach" id="screen-ach">
+        <h2 class="scr-title">SUCC&Egrave;S — <span id="ach-count">0/0</span></h2>
+        <div class="opt-scroll">
+          <div class="opt-group">
+            <div id="ach-list" class="ach-list"></div>
+          </div>
+        </div>
+        <button class="mbtn back" data-action="back" data-focus>RETOUR</button>
+      </section>
+
+      <!-- ---------- PAUSE ---------- -->
+      <section class="mscreen scrim" data-screen="pause" id="screen-pause">
+        <h2 class="scr-title">PAUSE</h2>
+        <nav class="main-menu">
+          <button class="mbtn" data-action="resume" data-focus>REPRENDRE</button>
+          <button class="mbtn" data-action="options" data-focus>OPTIONS</button>
+          <button class="mbtn" data-action="quit" data-focus>QUITTER LA PARTIE</button>
+        </nav>
+        <p class="dim pause-hint">&Eacute;CHAP / P : REPRENDRE</p>
+      </section>
+
+      <!-- ---------- BOUTIQUE (sorts actifs, écran titre) ---------- -->
+      <section class="mscreen scrim" data-screen="shop" id="screen-shop">
+        <h2 class="scr-title">LA BOUTIQUE DES BRAISES</h2>
+        <p class="dim collector-line" id="shop-cells"></p>
+        <div class="collector-grid" id="shop-grid"></div>
+        <button class="mbtn back" data-action="back" data-focus>RETOUR</button>
+        <p class="dim collector-note">TROUVEZ LES PLANS DANS LA CRYPTE &middot; LES CELLULES SE R&Eacute;CUP&Egrave;RENT &Agrave; CHAQUE RUN</p>
+      </section>
+
+      <!-- ---------- COLLECTIONNEUR AMBULANT (en run, cellules de la run) ---------- -->
+      <section class="mscreen scrim" data-screen="merchant" id="screen-merchant">
+        <h2 class="scr-title">LE COLLECTIONNEUR AMBULANT</h2>
+        <p class="dim collector-line" id="merchant-cells"></p>
+        <div class="collector-grid" id="merchant-grid"></div>
+        <button class="mbtn back" data-action="merchant-close" data-focus>REPRENDRE LA DESCENTE</button>
+        <p class="dim collector-note">IL NE PREND QUE LES CELLULES DE VOTRE RUN &middot; L&rsquo;OFFRE CHANGE &Agrave; CHAQUE RENCONTRE</p>
+      </section>
+
+    </div>
+
+  <!-- ============ Barre sous le canvas : indications + actions rapides ============ -->
+  <div id="under-canvas">
+    <div id="controls-hint"></div>
+    <div id="quick-actions">
+      <button class="qbtn qtxt" data-action="quick-menu" id="qa-menu" aria-label="Menu">MENU</button>
+      <button class="qbtn qico" data-action="fullscreen" id="qa-full" aria-label="Plein &eacute;cran" title="Plein &eacute;cran">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button class="qbtn qico" data-action="mute-toggle" id="qa-mute" aria-label="Couper le son" title="Son">
+        <svg class="snd-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor"/><path d="M11.5 5.5c1.6 1.4 1.6 3.6 0 5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 3.5c2.6 2.4 2.6 6.6 0 9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <svg class="snd-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor"/><path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+    </div>
+  </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
