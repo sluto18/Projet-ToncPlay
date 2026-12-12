@@ -1,5 +1,16 @@
 const GAMES = [
   {
+    img: 'jaquette/beheaded.png',
+    title: 'BEHEADED',
+    desc: 'Plateformer pixel art 2D nerveux : un hommage décapitant à Dead Cells sur ToncPlay !',
+    link: 'jeux/beheaded/index.html',
+    genre: 'Plateforme',
+    tags: ['Plateforme', 'Combat'],
+    date: '13/12/2026',
+    iso: '2026-12-13',
+    screens: ['images/screens/beheaded/1.png', 'images/screens/beheaded/2.png']
+  },
+  {
     img: 'jaquette/cartono.jpg',
     title: 'Cartono',
     desc: 'Extrayez le papier, ondulez le carton, convergez les chaînes. Devenez la légende de l\'embalage.',
@@ -383,6 +394,12 @@ Infiltrez les salles serveurs pour pirater et récolter de précieux fragments d
 
 
 const NEWS = [
+  {
+    img: 'jaquette/beheaded.png',
+    title: 'Sortie de BEHEADED',
+    date: '13/12/2026',
+    text: 'Affûtez vos réflexes et préparez vos esquives, <b>BEHEADED</b> débarque sur ToncPlay !<br><br>Ce jeu de plateforme 2D en pixel art rend un hommage nerveux et frontal à <i>Dead Cells</i>, avec des combats rapides, des sauts millimétrés et cette délicieuse impression de repartir de zéro quand tout part en vrille.<br><br>À vous de voir jusqu\\\'où vous irez avant de perdre la tête !'
+  },
   {
     img: 'jaquette/cartono.jpg',
     title: 'Sortie de Cartono',
